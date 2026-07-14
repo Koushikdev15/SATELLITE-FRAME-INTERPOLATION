@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "satinterp"
+version = "0.1.0"
+description = "Deep Spatio-Temporal Satellite Image Interpolation Using CNN, Bidirectional ConvLSTM, Transformer, Optical Flow, Warping, Residual Learning and GAN."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "earthengine-api",
+    "geemap",
+    "rasterio",
+    "numpy",
+    "pandas",
+    "pyyaml",
+    "python-dotenv",
+    "torch",
+    "torchvision",
+    "matplotlib",
+    "pillow",
+    "tqdm",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: marks tests requiring live Google Earth Engine API access (deselect with '-m \"not integration\"')",
+]

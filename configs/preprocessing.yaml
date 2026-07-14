@@ -1,0 +1,29 @@
+input:
+  format: GeoTIFF
+  band: 1
+
+invalid_values:
+  use_raster_nodata: true
+  replace_non_finite: true
+
+normalization:
+  method: percentile
+  lower_percentile: 1.0
+  upper_percentile: 99.0
+  output_min: 0.0
+  output_max: 1.0
+  statistics_scope: training_only
+
+spatial:
+  output_height: 256
+  output_width: 256
+  interpolation: bilinear
+
+output:
+  format: numpy
+  extension: .npy
+  dtype: float32
+  preserve_raw_geotiff: true
+
+quality:
+  minimum_valid_fraction: 0.80

@@ -1,0 +1,33 @@
+satellite:
+  name: GOES-16
+  instrument: ABI
+
+earth_engine:
+  collection_id: NOAA/GOES/16/MCMIPF
+  band: CMI_C13
+  project_id_env: GEE_PROJECT_ID
+
+date_range:
+  start: 2024-08-01T00:00:00
+  end: 2024-08-02T00:00:00
+
+region:
+  name: gulf_of_mexico
+  west: -90.0
+  south: 24.0
+  east: -84.0
+  north: 30.0
+
+export:
+  scale_meters: 2000
+  crs: EPSG:4326
+  file_format: GeoTIFF
+  drive_folder: SatInterpNet_GOES
+  max_pixels: 10000000000000
+  max_active_tasks: 3
+  submit_delay_seconds: 2
+
+validation:
+  expected_interval_minutes: 10
+  interval_tolerance_seconds: 90
+  minimum_valid_pixel_fraction: 0.80

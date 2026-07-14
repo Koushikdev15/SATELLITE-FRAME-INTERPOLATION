@@ -1,69 +1,64 @@
 from __future__ import annotations
 
 import sys
-import os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
+import json
+from pathlib import Path
 from datetime import datetime, timezone
 
-import ee
+# Ensure project root is in path
+_root = Path(__file__).resolve().parent.parent
+if str(_root) not in sys.path:
+    sys.path.insert(0, str(_root))
 
-from utils.gee_client import initialize_gee
+from satinterp.utils.config import load_config
+from satinterp.utils.paths import resolve_path, ensure_directories
+from satinterp.utils.logging import get_logger
+from satinterp.gee.client import initialize_earth_engine
+from satinterp.gee.collection import get_goes_collection, inspect_collection_metadata
 
-
-COLLECTION_ID = "NOAA/GOES/16/MCMIPF"
-BAND = "CMI_C13"
-
-START_DATE = "2024-08-01T00:00:00"
-END_DATE = "2024-08-02T00:00:00"
-
-
-def format_timestamp(timestamp_ms: int) -> str:
-    timestamp = datetime.fromtimestamp(
-        timestamp_ms / 1000,
-        tz=timezone.utc,
-    )
-    return timestamp.strftime("%Y-%m-%d %H:%M:%S UTC")
+logger = get_logger("SatInterpNet.InspectGOESData")
 
 
-def main() -> None:
-    initialize_gee()
+def main() -> int:
+    try:
+        config = load_config("configs/data_collection.yaml")
+        logger.info("Initializing Google Earth Engine...")
+        initialize_earth_engine()
 
-    collection = (
-        ee.ImageCollection(COLLECTION_ID)
-        .filterDate(START_DATE, END_DATE)
-        .select(BAND)
-        .sort("system:time_start")
-    )
+        logger.info(f"Querying GOES collection: {config['earth_engine']['collection_id']} (Band: {config['earth_engine']['band']})")
+        logger.info(f"Date range: {config['date_range']['start']} to {config['date_range']['end']}")
+        
+        collection = get_goes_collection(config)
+        report = inspect_collection_metadata(collection, config)
 
-    count = collection.size().getInfo()
+        # Save report to JSON
+        out_path = resolve_path("datasets/metadata/inspection_report.json")
+        ensure_directories(out_path)
+        with open(out_path, "w", encoding="utf-8") as f:
+            json.dump(report, f, indent=2)
 
-    print(f"Collection: {COLLECTION_ID}")
-    print(f"Band: {BAND}")
-    print(f"Start: {START_DATE}")
-    print(f"End: {END_DATE}")
-    print(f"Images found: {count}")
+        logger.info(f"Inspection report saved to: {out_path}")
 
-    if count == 0:
-        print("No images were found.")
-        return
+        print("\n--- GOES Collection Inspection Summary ---")
+        print(f"Total Observations Found: {report['total_observations']}")
+        print(f"Nominal Scale:            {report['nominal_scale_meters']} meters")
+        print(f"Projection CRS:           {report['projection_crs']}")
+        print(f"Gaps Detected (>tolerance): {len(report['gaps_detected'])}")
 
-    images = collection.toList(min(count, 10))
+        if report["first_10_images"]:
+            print("\nFirst 10 Observations:")
+            for rec in report["first_10_images"]:
+                print(f"  {rec['index']:02d}. {rec['timestamp_utc']} | ID: {rec['image_id']} | Delta: {rec['interval_seconds_from_previous']}s")
 
-    print("\nFirst observations:")
+        if report["total_observations"] == 0:
+            logger.error("No images found for the configured date range!")
+            return 1
 
-    for index in range(min(count, 10)):
-        image = ee.Image(images.get(index))
-
-        image_id = image.id().getInfo()
-        timestamp_ms = image.get("system:time_start").getInfo()
-
-        print(
-            f"{index + 1:02d}. "
-            f"{format_timestamp(timestamp_ms)} | "
-            f"{image_id}"
-        )
+        return 0
+    except Exception as exc:
+        logger.error(f"Inspection failed: {exc}")
+        return 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

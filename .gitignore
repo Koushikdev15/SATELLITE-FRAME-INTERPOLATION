@@ -1,6 +1,28 @@
+# Environment credentials and secrets
 .env
 *.json
 credentials/
+
+# Python cache & build directories
 __pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.ipynb_checkpoints/
+build/
+dist/
+*.egg-info/
+
+# Logs
+logs/
+*.log
+
+# Dataset payloads (preserve metadata and sample folders)
 datasets/raw/
 datasets/processed/
+datasets/sequences/
+
+# IDE files
+.vscode/
+.idea/
