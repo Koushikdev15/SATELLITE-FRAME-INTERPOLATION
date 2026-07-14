@@ -1,0 +1,6 @@
+.env
+*.json
+credentials/
+__pycache__/
+datasets/raw/
+datasets/processed/
